@@ -94,6 +94,11 @@ class GuideResponse(BaseModel):
     guidelineReferences: list[GuidelineReference] = Field(default_factory=list)
 
 
+class GuideContextResponse(BaseModel):
+    wasteInfo: WasteInfoResponse
+    guidelineReferences: list[GuidelineReference]
+
+
 class GuidelineSearchResponse(BaseModel):
     title: str
     publisher: str
@@ -213,8 +218,7 @@ def analyze_image(req: ImageRequest):
     }
 
 
-@router.post("/recycling-guide", response_model=GuideResponse)
-async def recycling_guide(req: GuideRequest):
+def resolve_guide_context(req: GuideRequest):
     item_name = req.itemName.strip()
     if not item_name:
         raise HTTPException(status_code=422, detail="품목명을 입력해주세요.")
@@ -228,8 +232,19 @@ async def recycling_guide(req: GuideRequest):
     record = resolve_record(req.sido, req.sigungu, req.managementId)
     if record is None:
         raise HTTPException(status_code=404, detail="선택한 관리번호가 해당 지역에 없습니다.")
+    return item_name, record, search_guideline(item_name)
+
+
+@router.post("/recycling-context", response_model=GuideContextResponse)
+def recycling_context(req: GuideRequest):
+    _, record, references = resolve_guide_context(req)
+    return {"wasteInfo": public_waste_info(record), "guidelineReferences": references}
+
+
+@router.post("/recycling-guide", response_model=GuideResponse)
+async def recycling_guide(req: GuideRequest):
+    item_name, record, references = resolve_guide_context(req)
     try:
-        references = search_guideline(item_name)
         # Regional schedules are rendered from structured public data, not summarized by the LLM.
         guide = await run_in_threadpool(
             get_recycling_guide, item_name, None, guideline_context=guideline_context(references),

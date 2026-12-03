@@ -1,51 +1,21 @@
-import { useNavigate, useLocation } from 'react-router-dom';
-
-const tabClass = (active: boolean) =>
-  `min-h-8 rounded-full px-1.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-    active
-      ? 'bg-white text-emerald-700 shadow-sm'
-      : 'text-slate-500 hover:bg-white/70 hover:text-slate-700'
-  }`;
+import { NavLink, useLocation } from 'react-router-dom';
+import { Camera, History, Home, Recycle } from 'lucide-react';
 
 export default function Header() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const isHome = location.pathname === '/';
-  const isGallery = location.pathname === '/gallery';
-
-  return (
-    <header className="sticky top-0 z-50 border-b border-emerald-100 bg-white/95 backdrop-blur">
-      <div className="relative mx-auto flex h-16 w-full max-w-md items-center px-4">
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="app-brand min-h-11 absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-          aria-label="분리수거 AI 홈으로"
-        >
-          <img src="/brand-faces-transparent.png" alt="" aria-hidden="true" className="h-7 w-7 shrink-0 object-contain" />
-          <span className="whitespace-nowrap text-sm font-extrabold tracking-tight text-slate-800">
-            분리수거 <span className="text-emerald-600">AI</span>
-          </span>
-        </button>
-        <nav aria-label="주요 메뉴" className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full border border-emerald-100 bg-emerald-50 p-0.5">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            aria-current={isHome ? 'page' : undefined}
-            className={tabClass(isHome)}
-          >
-            홈
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/gallery')}
-            aria-current={isGallery ? 'page' : undefined}
-            className={tabClass(isGallery)}
-          >
-            갤러리
-          </button>
-        </nav>
+  const { pathname } = useLocation();
+  return <>
+    <header className="eco-header">
+      <div className="eco-header-inner">
+        <NavLink to="/" className="eco-brand" aria-label="분리수거 AI 홈으로"><span className="eco-brand-symbol"><Recycle size={24} /></span><span><strong>분리수거 AI</strong><small>스마트 에코 라이프스타일 가이드</small></span></NavLink>
+        <nav className="eco-desktop-nav" aria-label="주요 메뉴"><NavLink to="/" end>홈</NavLink><NavLink to="/scan">사진으로 확인</NavLink><NavLink to="/search">품목명으로 검색</NavLink></nav>
+        <NavLink to="/gallery" className="eco-history"><History size={18} />내 기록</NavLink>
+        <img className="eco-brand-faces" src="/brand-faces-transparent.png" alt="분리배출 캐릭터 심벌" />
       </div>
     </header>
-  );
+    <nav className="eco-bottom-nav" aria-label="모바일 주요 메뉴">
+      <NavLink to="/" end><Home size={21} /><span>홈</span></NavLink>
+      <NavLink to="/scan" aria-current={pathname === '/confirm' ? 'step' : undefined} className={pathname === '/confirm' ? 'active' : undefined}><span className="eco-nav-camera"><Camera size={23} /></span><span>사진으로 확인</span></NavLink>
+      <NavLink to="/gallery"><History size={21} /><span>내 기록</span></NavLink>
+    </nav>
+  </>;
 }

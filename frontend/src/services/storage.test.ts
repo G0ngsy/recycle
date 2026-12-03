@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HistoryItem } from '../types';
-import { addHistory, deleteHistory, loadHistory, normalizeResult } from './storage';
+import { addHistory, deleteHistory, loadHistory, normalizeResult, restoreHistory } from './storage';
 
 const values = new Map<string, string>();
 
@@ -26,6 +26,15 @@ const historyItem: HistoryItem = {
 };
 
 describe('history storage', () => {
+  it('undoes deletion without losing newly saved records or duplicating records', () => {
+    addHistory(historyItem);
+    deleteHistory(historyItem.id);
+    addHistory({ ...historyItem, id: 'new', timestamp: 2 });
+    expect(restoreHistory(historyItem)).toBe(true);
+    expect(restoreHistory(historyItem)).toBe(true);
+    expect(loadHistory().map(item => item.id)).toEqual(['new', '1']);
+    expect(loadHistory()[1].image).toBeUndefined();
+  });
   it('stores metadata without a base64 image', () => {
     expect(addHistory(historyItem)).toBe(true);
     expect(loadHistory()[0].image).toBeUndefined();

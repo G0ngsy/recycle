@@ -112,3 +112,9 @@ export function addHistory(item: HistoryItem): boolean {
 export function deleteHistory(id: string): boolean {
   return saveHistory(loadHistory().filter(item => item.id !== id));
 }
+
+export function restoreHistory(item: HistoryItem): boolean {
+  const items = loadHistory().filter(entry => entry.id !== item.id);
+  const restored = { ...item, image: undefined };
+  return saveHistory([restored, ...items].sort((a, b) => b.timestamp - a.timestamp).slice(0, 30));
+}

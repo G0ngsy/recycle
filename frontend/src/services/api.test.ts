@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, getWasteRecords, getRecyclingGuide, getRegions, getSigungu } from './api';
+import { ApiError, getWasteRecords, getRecyclingGuide, getRecyclingContext, getRegions, getSigungu } from './api';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('API client', () => {
+  it('requests official and region context independently of the AI guide', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ wasteInfo: null, guidelineReferences: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(getRecyclingContext('유리병', '경기도', '가평군', 'place-1')).resolves.toEqual({ wasteInfo: null, guidelineReferences: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/recycling-context');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ itemName: '유리병', managementId: 'place-1' });
+  });
   it('distinguishes an offline server from an HTTP rejection', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(getRegions()).rejects.toMatchObject({ kind: 'network' });

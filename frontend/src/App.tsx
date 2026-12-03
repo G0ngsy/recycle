@@ -8,17 +8,19 @@ import RegionSelect from './pages/RegionSelect';
 import Result from './pages/Result';
 import Gallery from './pages/Gallery';
 import ConfirmItem from './pages/ConfirmItem';
+import RouteView from './components/layout/RouteView';
 
 function AppLayout() {
-  const path = useLocation().pathname;
+  const location = useLocation();
+  const path = location.pathname;
   const isHome = path === '/';
   const isResult = path === '/result';
 
   return (
       <div className="app-shell relative isolate min-h-screen flex flex-col">
-        <div aria-hidden="true" className={`app-background-panel ${isHome ? 'app-home-background' : ''} ${isResult ? 'app-result-background' : ''}`} />
         <Header />
         <main className={`relative z-10 flex-1 w-full max-w-md mx-auto px-4 py-6 ${isHome ? 'app-home-main' : ''} ${isResult ? 'app-result-main' : ''}`}>
+          <RouteView key={location.key}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/confirm" element={<ConfirmItem />} />
@@ -28,6 +30,7 @@ function AppLayout() {
             <Route path="/result" element={<Result />} />
             <Route path="/gallery" element={<Gallery />} />
           </Routes>
+          </RouteView>
         </main>
       </div>
   );

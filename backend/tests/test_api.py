@@ -13,6 +13,27 @@ def single_record_region():
     return next(key for key, rows in dataset()[1].items() if len(rows) == 1)
 
 
+def test_recycling_context_is_available_without_ai(monkeypatch):
+    def unexpected_ai(*args, **kwargs):
+        raise AssertionError("Context must not call AI")
+    monkeypatch.setattr(recycling, "get_recycling_guide", unexpected_ai)
+    sido, sigungu = single_record_region()
+    response = client.post("/api/recycling-context", json={
+        "itemName": "페트병", "sido": sido, "sigungu": sigungu,
+    })
+    assert response.status_code == 200
+    assert response.json()["wasteInfo"]["관리번호"]
+    assert isinstance(response.json()["guidelineReferences"], list)
+
+
+def test_recycling_context_rejects_wrong_record():
+    sido, sigungu = single_record_region()
+    response = client.post("/api/recycling-context", json={
+        "itemName": "페트병", "sido": sido, "sigungu": sigungu, "managementId": "wrong",
+    })
+    assert response.status_code == 404
+
+
 def test_health():
     assert client.get("/health").json() == {"status": "ok"}
 

@@ -9,14 +9,15 @@ import type { ScanState, WasteRecordOption } from '../types';
 import { saveRegion } from '../services/region';
 import { useSavedRegion } from '../services/useSavedRegion';
 import { regionLabel } from '../services/display';
+import { useRouteDraft } from '../services/journey';
+import BackButton from '../components/ui/BackButton';
 
 const PAGE_SIZE = 30;
 type RequestKind = 'regions' | 'sigungu' | 'records';
 
 function recordLabel(record: WasteRecordOption): string {
-  return [record.관리구역명, record.관리구역대상지역명, record.배출장소유형, record.배출장소]
-    .filter(value => value && value !== '없음' && value !== '해당없음')
-    .join(' · ');
+  return [...new Set([record.관리구역명, record.관리구역대상지역명, record.배출장소유형, record.배출장소]
+    .filter(value => value && value !== '없음' && value !== '해당없음'))].join(' · ');
 }
 
 export default function RegionSelect() {
@@ -29,16 +30,16 @@ export default function RegionSelect() {
   const savedRegion = useSavedRegion();
   const settingsMode = Boolean(prevState.regionMode || (!prevState.image && !prevState.searchText));
   const initialRegion = prevState.region ?? savedRegion?.selection;
-  const [sido, setSido] = useState(initialRegion?.sido ?? '');
-  const [sigungu, setSigungu] = useState(initialRegion?.sigungu ?? '');
+  const [sido, setSido] = useRouteDraft('sido', initialRegion?.sido ?? '');
+  const [sigungu, setSigungu] = useRouteDraft('sigungu', initialRegion?.sigungu ?? '');
   const [regions, setRegions] = useState<string[]>([]);
   const [sigunguList, setSigunguList] = useState<string[]>([]);
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useRouteDraft('place-query', '');
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [records, setRecords] = useState<WasteRecordOption[]>([]);
   const [total, setTotal] = useState(0);
-  const [selected, setSelected] = useState<WasteRecordOption | null>(() => initialRegion?.managementId === savedRegion?.selection.managementId ? savedRegion?.record ?? null : null);
+  const [selected, setSelected] = useRouteDraft<WasteRecordOption | null>('selected-place', () => initialRegion?.managementId === savedRegion?.selection.managementId ? savedRegion?.record ?? null : null);
   const [saveError, setSaveError] = useState('');
   const [loadingRegions, setLoadingRegions] = useState(true);
   const [loadingSigungu, setLoadingSigungu] = useState(false);
@@ -102,7 +103,7 @@ export default function RegionSelect() {
       .catch(() => { if (active) setFailedRequest('records'); })
       .finally(() => { if (active) setLoadingRecords(false); });
     return () => { active = false; };
-  }, [sido, sigungu, query, offset, searchText, retries.records]);
+  }, [sido, sigungu, query, offset, searchText, retries.records, setSelected]);
 
   const resetRecords = () => {
     setSaveError('');
@@ -125,7 +126,7 @@ export default function RegionSelect() {
   const handleSave = () => {
     if (!selected || isBusy || failedRequest) return;
     const region = { sido, sigungu, managementId: selected.관리번호 };
-    if (!saveRegion({ selection: region, record: selected })) {
+    if ((settingsMode || !savedRegion) && !saveRegion({ selection: region, record: selected })) {
       setSaveError('지역을 저장하지 못했습니다. 브라우저 저장 공간과 사이트 데이터 설정을 확인한 뒤 다시 시도해주세요.');
       return;
     }
@@ -135,8 +136,10 @@ export default function RegionSelect() {
 
   return (
     <div className="flex flex-col gap-6">
+      {(savedRegion || !settingsMode) && <BackButton />}
       <PageHeader title={settingsMode ? savedRegion ? '배출 지역 변경' : '내 배출 지역 설정' : '지역 선택'} subtitle="시·군·구와 실제 배출 장소를 선택해주세요" />
-      <p className="text-sm leading-6 text-slate-600">한 번 저장하면 다음부터 이 지역으로 안내합니다. 지역은 홈에서 언제든 변경할 수 있어요. 이 브라우저에 저장됩니다.</p>
+      <p className="text-sm leading-6 text-slate-600">지역마다 배출 요일과 방법이 달라요. {settingsMode || !savedRegion ? '한 번 저장하면 다음부터 이 지역으로 안내합니다. 홈에서 언제든 변경할 수 있어요.' : '이번 안내에만 적용합니다. 홈의 기본 배출 지역은 바뀌지 않아요.'}</p>
+      <ol className="region-steps" aria-label="지역 설정 단계">{['시·도', '시·군·구', '배출장소'].map((label, index) => <li key={label} aria-current={index === (!sido ? 0 : !sigungu ? 1 : 2) ? 'step' : undefined}>{index + 1}. {label}</li>)}</ol>
       {savedRegion && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">현재 저장된 지역: {regionLabel(savedRegion.selection.sido, savedRegion.selection.sigungu, savedRegion.record.관리구역대상지역명)}</p>}
       {saveError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{saveError}</p>}
 
@@ -173,6 +176,7 @@ export default function RegionSelect() {
       {sigungu && (
         <section className="flex flex-col gap-3" aria-label="세부 관리구역 또는 배출장소">
           <label htmlFor="record-search" className="text-sm font-semibold text-slate-700">세부 관리구역 또는 배출장소</label>
+          <p className="text-sm leading-6 text-slate-600">문전수거는 집 앞에 내놓기, 거점수거는 지정 수거장에 가져가기입니다. 실제 배출하는 장소를 골라주세요.</p>
           <input id="record-search" type="search" value={searchText}
             onChange={event => { setSearchText(event.target.value); setRecords([]); setSelected(null); setLoadingRecords(true); setFailedRequest(null); }}
             placeholder="지역명이나 배출장소 검색"
@@ -189,7 +193,7 @@ export default function RegionSelect() {
                     <button type="button" aria-pressed={selected?.관리번호 === record.관리번호}
                       onClick={() => setSelected(record)}
                       className={`w-full border-l-4 px-3 py-3 text-left text-sm ${selected?.관리번호 === record.관리번호 ? 'border-emerald-500 bg-emerald-50' : 'border-transparent bg-white'}`}>
-                      <span className="block font-semibold text-slate-800">{[record.관리구역명, record.관리구역대상지역명].filter(value => value && value !== '없음' && value !== '해당없음').join(' · ') || '세부 지역 정보 없음'}</span>
+                      <span className="block font-semibold text-slate-800">{[...new Set([record.관리구역명, record.관리구역대상지역명].filter(value => value && value !== '없음' && value !== '해당없음'))].join(' · ') || '세부 지역 정보 없음'}</span>
                       <span className="block mt-1 text-sm text-slate-600">{[record.배출장소유형, record.배출장소].filter(value => value && value !== '없음' && value !== '해당없음').join(' · ') || '배출장소 확인 필요'}</span>
                       {selected?.관리번호 === record.관리번호 && <span className="block mt-2 font-semibold text-emerald-800">✓ 선택한 장소</span>}
                     </button>
@@ -206,10 +210,11 @@ export default function RegionSelect() {
         </section>
       )}
 
+      {(!selected || isBusy || failedRequest) && <p role="status" className="text-sm text-slate-600">{failedRequest ? '목록을 다시 불러온 뒤 선택해주세요.' : isBusy ? '지역 정보를 불러오고 있어요.' : !sido ? '시·도를 먼저 선택해주세요.' : !sigungu ? '시·군·구를 선택해주세요.' : '실제 배출장소를 선택하면 계속할 수 있어요.'}</p>}
       <Button fullWidth disabled={!sido || !sigungu || !selected || isBusy || !!failedRequest}
         icon={<ChevronRight size={20} />}
         onClick={handleSave}>
-        {settingsMode ? '이 지역 저장하기' : '지역 저장하고 배출 안내 보기'}
+        {settingsMode ? '이 지역 저장하기' : '이 지역의 배출 안내 보기'}
       </Button>
       {settingsMode && savedRegion && <Button variant="secondary" fullWidth onClick={() => navigate('/', { replace: true })}>변경 취소</Button>}
     </div>

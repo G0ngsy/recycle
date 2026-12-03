@@ -5,7 +5,7 @@ import InfoBox from './InfoBox';
 
 const PAGE_LOADED_AT = Date.now();
 
-export default function GuideContent({ result }: { result: RecyclingResult }) {
+export default function GuideContent({ result, compactRegion = false }: { result: RecyclingResult; compactRegion?: boolean }) {
   const info = result.wasteInfo;
   const steps = result.disposalSteps ?? [];
   const tips = result.tips ?? [];
@@ -20,7 +20,7 @@ export default function GuideContent({ result }: { result: RecyclingResult }) {
         </li>)}
       </ol> : <p className="text-sm text-slate-600">배출 단계가 제공되지 않았습니다. 지역 정보와 공식 근거를 확인해주세요.</p>}
     </InfoBox></div>}
-    {info && <div className="guide-region"><InfoBox variant="info" title="우리 지역 배출 정보">
+    {info && <div className="guide-region"><details open={compactRegion ? undefined : true} className="region-source-details"><summary className="min-h-11 cursor-pointer font-semibold">지역 정보 상세·기준일 확인</summary><InfoBox variant="info" title="우리 지역 배출 정보">
       <p className="mb-3 text-sm text-slate-700 break-words">{regionLabel(info.시도명, info.시군구명, info.관리구역대상지역명)}</p>
       {info.legacyRules ? <div className="space-y-3">{info.legacyRules.map((rule, index) => <div key={index} className="rounded-xl bg-white/70 p-3 text-sm leading-7">
         <p><strong>요일:</strong> {knownText(rule.disposalDays).replaceAll('+', ' · ') || '확인 필요'}</p>
@@ -36,7 +36,7 @@ export default function GuideContent({ result }: { result: RecyclingResult }) {
       </dl>}
       <p className="mt-4 text-sm text-slate-600">데이터 기준일: {info.데이터기준일자 || '미기록'}</p>
       {stale && <p className="mt-2 text-sm font-medium text-amber-800">오래된 정보입니다. 배출 전에 해당 지자체의 최신 안내를 확인해주세요.</p>}
-    </InfoBox></div>}
+    </InfoBox></details></div>}
     {result.guideStatus === 'ready' && tips.length > 0 && <div className="guide-main"><InfoBox variant="warning" title="주의사항">
       <ul className="list-disc pl-5 space-y-2 text-slate-700 leading-7">{tips.map((tip, index) => <li key={index}>{tip}</li>)}</ul>
     </InfoBox></div>}
@@ -51,5 +51,6 @@ export default function GuideContent({ result }: { result: RecyclingResult }) {
         <a className="inline-flex min-h-11 items-center text-sm font-medium text-blue-800 underline" href={guidelinePdfUrl(reference.page)} target="_blank" rel="noopener noreferrer">원문 {reference.page}쪽 열기</a>
       </div>)}</div>
     </InfoBox></div>}
+    {!result.guidelineReferences?.length && <div className="guide-main"><InfoBox title="공식 근거 확인 필요"><p className="text-sm leading-7 text-slate-600">이 품목과 일치하는 공식 가이드라인 발췌를 찾지 못했습니다. 해당 지자체의 최신 안내를 확인해주세요.</p></InfoBox></div>}
   </div>;
 }

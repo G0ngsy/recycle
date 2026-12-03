@@ -1,17 +1,23 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, ChevronRight } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import { useSavedRegion } from '../services/useSavedRegion';
 import { guideDestination } from '../services/region';
+import { useRouteDraft } from '../services/journey';
+import BackButton from '../components/ui/BackButton';
 
 const SUGGESTIONS = ['페트병', '플라스틱 용기', '유리병', '캔', '종이컵', '비닐봉투', '스티로폼', '골판지', '신문지', '형광등', '건전지', '옷', '가전제품'];
 
 export default function TextSearch() {
   const navigate = useNavigate();
+  const location = useLocation();
   const savedRegion = useSavedRegion();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useRouteDraft('query', () => {
+    const initial = (location.state as { initialQuery?: unknown } | null)?.initialQuery;
+    return typeof initial === 'string' ? initial.slice(0, 100) : '';
+  });
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const filtered = query.length > 0 ? SUGGESTIONS.filter(s => s.includes(query)) : [];
@@ -29,6 +35,7 @@ export default function TextSearch() {
 
   return (
     <div className="flex flex-col gap-6">
+      <BackButton />
       <PageHeader title="품목명으로 검색" subtitle="분리수거할 품목을 입력해주세요" />
 
       <div className="relative" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setShowSuggestions(false); }}>
@@ -40,7 +47,7 @@ export default function TextSearch() {
             maxLength={100}
             value={query}
             onChange={e => { setQuery(e.target.value); setShowSuggestions(true); }}
-            onKeyDown={e => e.key === 'Enter' && handleNext()}
+            onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && handleNext()}
             onFocus={() => setShowSuggestions(true)}
             placeholder="예: 플라스틱 병, 종이컵, 캔"
             className="flex-1 outline-none text-slate-800 placeholder-slate-400 bg-transparent"

@@ -16,7 +16,7 @@ describe('readable guide', () => {
     expect(renderToStaticMarkup(<GuideContent result={legacy} />)).toContain('배출 단계가 제공되지 않았습니다');
   });
   it('puts region schedules before long official excerpts and preserves dates', () => {
-    const html = renderToStaticMarkup(<GuideContent result={result} />);
+    const html = renderToStaticMarkup(<GuideContent result={result} compactRegion />);
     expect(html.indexOf('우리 지역 배출 정보')).toBeLessThan(html.indexOf('공식 원문 내용'));
     expect(html).toContain('다음 날');
     expect(html).not.toContain('세종특별자치시 없음');

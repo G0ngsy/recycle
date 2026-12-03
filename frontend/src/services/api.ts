@@ -79,3 +79,7 @@ export function getRecyclingGuide(
 export function guidelinePdfUrl(page: number): string {
   return `${BASE_URL}/api/guideline/pdf#page=${page}`;
 }
+
+export function getRecyclingContext(itemName: string, sido: string, sigungu: string, managementId: string): Promise<Pick<RecyclingResult, 'wasteInfo' | 'guidelineReferences'>> {
+  return post('/api/recycling-context', { itemName, sido, sigungu, managementId });
+}

@@ -3,33 +3,36 @@ import { useNavigate } from 'react-router-dom';
 import { Trash2, CheckCircle, XCircle, CircleHelp, ImageIcon } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
-import { loadHistory, deleteHistory } from '../services/storage';
+import { loadHistory, deleteHistory, restoreHistory } from '../services/storage';
+import BackButton from '../components/ui/BackButton';
 import { HistoryItem } from '../types';
 import { regionLabel, savedDate } from '../services/display';
 
 export default function Gallery() {
   const navigate = useNavigate();
   const [history, setHistory] = useState<HistoryItem[]>(loadHistory);
+  const [deleted, setDeleted] = useState<HistoryItem | null>(null);
+  const [error, setError] = useState('');
 
   const handleDelete = (id: string) => {
-    if (deleteHistory(id)) setHistory(prev => prev.filter(h => h.id !== id));
+    const item = history.find(entry => entry.id === id);
+    if (item && deleteHistory(id)) { setDeleted(item); setHistory(loadHistory()); setError(''); }
+    else setError('기록을 삭제하지 못했어요. 다시 시도해주세요.');
   };
-
-  if (history.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 min-h-64 text-slate-400">
-        <ImageIcon size={48} />
-        <p className="font-medium">저장된 기록이 없어요</p>
-        <button onClick={() => navigate('/')} className="text-emerald-500 font-medium text-sm mt-1">
-          분리수거 확인하러 가기
-        </button>
-      </div>
-    );
-  }
+  const undo = () => {
+    if (deleted && restoreHistory(deleted)) { setHistory(loadHistory()); setDeleted(null); setError(''); }
+    else setError('삭제를 취소하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해주세요.');
+  };
+  const feedback = <>{deleted && <div role="status" className="undo-notice"><span>{deleted.itemName} 기록을 삭제했어요.</span><button type="button" onClick={undo}>삭제 취소</button></div>}{error && <p role="alert" className="text-red-700">{error}</p>}</>;
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="내 스캔 기록" />
+      <BackButton /><PageHeader title="내 기록" />{feedback}
+      {history.length === 0 && <div className="flex flex-col items-center justify-center gap-3 min-h-64 text-slate-600">
+        <ImageIcon size={48} className="text-slate-400" />
+        <p className="font-medium">저장된 기록이 없어요</p>
+        <Button variant="secondary" onClick={() => navigate('/')}>분리수거 확인하러 가기</Button>
+      </div>}
       <div className="flex flex-col gap-3">
         {history.map(item => (
           <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3">
